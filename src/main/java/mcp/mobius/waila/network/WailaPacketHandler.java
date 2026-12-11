@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.util.EnumMap;
 
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 
@@ -117,24 +115,14 @@ public enum WailaPacketHandler {
         channels.get(Side.CLIENT).writeAndFlush(message).addListener(ChannelFutureListener.FIRE_EXCEPTION_ON_FAILURE);
     }
 
+    /** Writes Waila 1.19.29+ NBT framing for current GTNH clients. */
     public void writeNBT(ByteBuf target, NBTTagCompound tag) throws IOException {
-        if (tag == null) target.writeShort(-1);
-        else {
-            byte[] abyte = CompressedStreamTools.compress(tag);
-            target.writeShort((short) abyte.length);
-            target.writeBytes(abyte);
-        }
+        WailaNbtCodec.write(target, tag);
     }
 
+    /** Reads current GTNH frames and legacy Waila responses. */
     public NBTTagCompound readNBT(ByteBuf dat) throws IOException {
-        short short1 = dat.readShort();
-
-        if (short1 < 0) return null;
-        else {
-            byte[] abyte = new byte[short1];
-            dat.readBytes(abyte);
-            return CompressedStreamTools.func_152457_a(abyte, NBTSizeTracker.field_152451_a);
-        }
+        return WailaNbtCodec.read(dat);
     }
 
     public void writeString(ByteBuf buffer, String data) throws IOException {

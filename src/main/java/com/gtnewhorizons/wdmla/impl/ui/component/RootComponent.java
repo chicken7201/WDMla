@@ -13,7 +13,9 @@ import com.gtnewhorizons.wdmla.impl.ui.sizer.Area;
 import com.gtnewhorizons.wdmla.impl.ui.sizer.Size;
 import com.gtnewhorizons.wdmla.impl.ui.value.HUDRenderArea;
 import com.gtnewhorizons.wdmla.util.GLStateHelper;
+import com.gtnewhorizons.wdmla.wailacompat.ChromaticTooltipsBridge;
 
+import mcp.mobius.waila.overlay.OverlayRenderer;
 import mcp.mobius.waila.utils.WailaExceptionHandler;
 
 public final class RootComponent extends VPanelComponent {
@@ -21,16 +23,21 @@ public final class RootComponent extends VPanelComponent {
     private final @NotNull IDrawable background = new BackgroundDrawable();
     private final @NotNull IDrawable breakProgress = BreakProgressDrawable.INSTANCE;
 
+    /** Creates the native HUD root and assigns its reserved tag. */
     public RootComponent() {
         super();
         tagInternal();
     }
 
+    /** Draws exactly one HUD using the optional Chromatic theme or the configured native background. */
     public void renderHUD() {
 
-        GLStateHelper.prepareBGDraw();
+        if (ChromaticTooltipsBridge.render(this)) return;
 
         Area bgArea = new HUDRenderArea(new Size(getWidth(), getHeight())).computeBackground();
+        if (!OverlayRenderer.beginBox("WDMla", (int) bgArea.getX(), (int) bgArea.getY(),
+                (int) Math.ceil(bgArea.getW()), (int) Math.ceil(bgArea.getH()))) return;
+        GLStateHelper.prepareBGDraw();
         background.draw(bgArea);
         breakProgress.draw(bgArea);
 
@@ -40,8 +47,10 @@ public final class RootComponent extends VPanelComponent {
         tick(fgArea.getX(), fgArea.getY());
 
         GLStateHelper.endDraw();
+        OverlayRenderer.endBox();
     }
 
+    /** Rejects attempts to replace the root's reserved tag. */
     @Override
     public ITooltip tag(ResourceLocation tag) {
         WailaExceptionHandler.handleErr(
@@ -51,6 +60,7 @@ public final class RootComponent extends VPanelComponent {
         return null;
     }
 
+    /** Assigns the reserved root tag during construction. */
     private void tagInternal() {
         super.tag(Identifiers.ROOT);
     }

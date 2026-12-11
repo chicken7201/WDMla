@@ -43,6 +43,11 @@ public class General {
     @Config.Comment("Shows current tooltip preview in config screen")
     public static boolean previewInCfg;
 
+    @Config.LangKey("option.wdmla.general.chromatic_tooltips")
+    @Config.DefaultBoolean(true)
+    @Config.Comment("Use ChromaticTooltips themes for the native WDMla HUD when installed")
+    public static boolean chromaticTooltips;
+
     @Config.LangKey("option.wdmla.general.customnameoverride")
     @Config.DefaultBoolean(true)
     @Config.Comment("Allow renamed object taking place on tooltip title")

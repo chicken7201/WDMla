@@ -28,6 +28,19 @@ public class DataAccessorFMP implements IWailaFMPAccessor {
 
     public static DataAccessorFMP instance = new DataAccessorFMP();
 
+    /** Releases world and tile references when leaving a world. */
+    public void reset() {
+        id = null;
+        world = null;
+        player = null;
+        mop = null;
+        renderingvec = null;
+        entity = null;
+        partialNBT = null;
+        remoteNBT = null;
+        partialFrame = 0;
+    }
+
     public void set(World _world, EntityPlayer _player, MovingObjectPosition _mop, NBTTagCompound _partialNBT,
             String id) {
         this.set(_world, _player, _mop, _partialNBT, id, null, 0.0);

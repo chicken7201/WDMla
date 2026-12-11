@@ -33,6 +33,7 @@ import com.gtnewhorizons.wdmla.impl.ui.sizer.Size;
 import com.gtnewhorizons.wdmla.impl.ui.style.TextStyle;
 import com.gtnewhorizons.wdmla.impl.ui.value.HUDRenderArea;
 import com.gtnewhorizons.wdmla.impl.ui.value.ProgressAnimationTracker;
+import com.gtnewhorizons.wdmla.wailacompat.ChromaticTooltipsBridge;
 
 import cpw.mods.fml.client.config.GuiConfig;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -120,6 +121,8 @@ public class WDMlaTickHandler {
                 || mc.gameSettings.keyBindPlayerList.getIsKeyPressed()
                 || !ConfigHandler.instance().showTooltip()) {
             mainHUD = null;
+            RayTracing.instance().clear();
+            ChromaticTooltipsBridge.clear();
             return;
         }
 
@@ -128,6 +131,7 @@ public class WDMlaTickHandler {
 
         if (target == null) {
             mainHUD = null;
+            ChromaticTooltipsBridge.clear();
             return;
         }
 
@@ -153,10 +157,12 @@ public class WDMlaTickHandler {
         ObjectDataCenter.set(accessor);
         if (accessor == null || accessor.getHitResult() == null) {
             mainHUD = null;
+            ChromaticTooltipsBridge.clear();
             return;
         }
 
         mainHUD = handle(accessor);
+        if (mainHUD == null) ChromaticTooltipsBridge.clear();
         if (mainHUD != null && target.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
             BlockDrawable.advanceRotation();
         }

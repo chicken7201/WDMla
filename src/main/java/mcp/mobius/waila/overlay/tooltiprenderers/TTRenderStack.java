@@ -71,4 +71,14 @@ public class TTRenderStack implements IWailaTooltipRenderer {
     public static String create(ItemStack itemStack, boolean small) {
         return create(itemStack, 1, small);
     }
+
+    /** Encodes a full-size stack using the legacy single-item overload. */
+    public static String create(ItemStack itemStack) {
+        return create(itemStack, 1, false);
+    }
+
+    /** Encodes a full-size stack using the legacy explicit-amount overload. */
+    public static String create(ItemStack itemStack, int amount) {
+        return create(itemStack, amount, false);
+    }
 }

@@ -16,6 +16,8 @@ javadoc {
 
     options {
         addStringOption("Xdoclint:none", "-quiet")
+        // API jars can contain Java sources referencing implementation classes they intentionally omit.
+        addStringOption("sourcepath", file("src/main/java").absolutePath)
         links 'https://docs.oracle.com/en/java/javase/24/docs/api/'
         links 'https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.7.10-10.13.4.1614/'
     }

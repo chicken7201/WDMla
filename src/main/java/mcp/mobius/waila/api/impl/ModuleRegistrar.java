@@ -15,6 +15,8 @@ import mcp.mobius.waila.api.IWailaEntityProvider;
 import mcp.mobius.waila.api.IWailaFMPDecorator;
 import mcp.mobius.waila.api.IWailaFMPProvider;
 import mcp.mobius.waila.api.IWailaRegistrar;
+import mcp.mobius.waila.api.IWailaSummaryProvider;
+import java.util.Set;
 import mcp.mobius.waila.api.IWailaTooltipRenderer;
 import mcp.mobius.waila.cbcore.LangUtil;
 import mcp.mobius.waila.utils.Constants;
@@ -48,6 +50,8 @@ public class ModuleRegistrar implements IWailaRegistrar {
     public LinkedHashMap<Class, HashSet<String>> syncedNBTKeys = new LinkedHashMap<>();
 
     public LinkedHashMap<String, String> IMCRequests = new LinkedHashMap<>();
+    public LinkedHashMap<String, LinkedHashMap<String, LinkedHashMap<String, String>>> wikiDescriptions = new LinkedHashMap<>();
+    public LinkedHashMap<Class, ArrayList<IWailaSummaryProvider>> summaryProviders = new LinkedHashMap<>();
 
     /** Legacy tooltip renderers indexed by their Waila render token name. */
     public LinkedHashMap<String, IWailaTooltipRenderer> tooltipRenderers = new LinkedHashMap<>();
@@ -284,6 +288,11 @@ public class ModuleRegistrar implements IWailaRegistrar {
         return getProviders(block, this.blockClassDecorators);
     }
 
+    /** Retrieves legacy summary providers in priority order. */
+    public Map<Integer, List<IWailaSummaryProvider>> getSummaryProvider(Object item) {
+        return getProviders(item, this.summaryProviders);
+    }
+
     public Map<Integer, List<IWailaFMPDecorator>> getFMPDecorators(String name) {
         return getProviders(name, this.FMPClassDecorators);
     }
@@ -397,5 +406,57 @@ public class ModuleRegistrar implements IWailaRegistrar {
     public boolean hasSyncedNBTKeys(Object target) {
         for (Class clazz : this.syncedNBTKeys.keySet()) if (clazz.isInstance(target)) return true;
         return false;
+    }
+    /** Reports whether a legacy summary provider was registered for this class. */
+    public boolean hasSummaryProvider(Class item) {
+        return this.summaryProviders.containsKey(item);
+    }
+
+
+    /* ----------------- */
+    /** Checks for legacy documentation belonging to a mod. */
+    public boolean hasDocTextModID(String modid) {
+        return this.wikiDescriptions.containsKey(modid);
+    }
+
+    /** Checks for legacy documentation belonging to an item. */
+    public boolean hasDocTextItem(String modid, String item) {
+        if (this.hasDocTextModID(modid)) return this.wikiDescriptions.get(modid).containsKey(item);
+        return false;
+    }
+
+    /** Checks for documentation belonging to an item metadata value. */
+    public boolean hasDocTextMeta(String modid, String item, String meta) {
+        if (this.hasDocTextItem(modid, item)) return this.wikiDescriptions.get(modid).get(item).containsKey(meta);
+        return false;
+    }
+
+    /** Retrieves all documented metadata values for an item. */
+    public LinkedHashMap<String, String> getDocText(String modid, String name) {
+        return this.wikiDescriptions.get(modid).get(name);
+    }
+
+    /** Retrieves legacy documentation for one item metadata value. */
+    public String getDocText(String modid, String name, String meta) {
+        return this.wikiDescriptions.get(modid).get(name).get(meta);
+    }
+
+    /** Checks whether an exact metadata entry exists. */
+    public boolean hasDocTextSpecificMeta(String modid, String name, String meta) {
+        for (String s : this.getDocText(modid, name).keySet()) if (s.equals(meta)) return true;
+        return false;
+    }
+
+    /** Finds the legacy item documentation key matching a wildcard expression. */
+    public String getDoxTextWildcardMatch(String modid, String name) {
+        Set<String> keys = this.wikiDescriptions.get(modid).keySet();
+        for (String s : keys) {
+            String regexed = s;
+            regexed = regexed.replace(".", "\\.");
+            regexed = regexed.replace("*", ".*");
+
+            if (name.matches(regexed)) return s;
+        }
+        return null;
     }
 }

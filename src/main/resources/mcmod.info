@@ -5,7 +5,7 @@
       "modid": "Waila",
       "name": "${modName} Unofficial(Waila Compatibility)",
       "description": "All your data are belong to us.\nThis is a compatibility mode for WDMla.",
-      "version": "${modVersion}",
+      "version": "1.20.2",
       "mcversion": "${minecraftVersion}",
       "url": "",
       "updateUrl": "",

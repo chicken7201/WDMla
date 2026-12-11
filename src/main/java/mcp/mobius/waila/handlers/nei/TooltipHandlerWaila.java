@@ -18,9 +18,11 @@ public class TooltipHandlerWaila implements IContainerTooltipHandler {
         return currenttip;
     }
 
+    /** Adds the legacy mod-name footer when ChromaticTooltips is absent. */
     @Override
     public List<String> handleItemTooltip(GuiContainer arg0, ItemStack itemstack, int arg2, int arg3,
             List<String> currenttip) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("chromatictooltips")) return currenttip;
         String canonicalName = ModIdentification.nameFromStack(itemstack);
         if (canonicalName != null && !canonicalName.isEmpty()) currenttip.add("\u00a79\u00a7o" + canonicalName);
         return currenttip;

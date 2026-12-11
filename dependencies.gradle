@@ -1,8 +1,22 @@
 // Add your dependencies here
 
+// Reference jars are inspected as bytecode in tests; they never enter the mod's compile/runtime classpath.
+configurations {
+    compatibilityReference { transitive = false }
+    compatibilityReferenceLegacy { transitive = false }
+}
+
 dependencies {
+    compatibilityReference("com.github.GTNewHorizons:waila:1.20.2:dev")
+    compatibilityReferenceLegacy("com.github.slprime:ChromaticTooltipsCompat:1.0.40-GTNH:dev")
+    compatibilityReference("com.github.slprime:ChromaticTooltipsCompat:1.1.10-GTNH:dev")
+    compatibilityReference("com.github.slprime:ChromaticTooltips:1.1.1-GTNH:dev")
+    compatibilityReferenceLegacy("com.github.slprime:ChromaticTooltips:1.0.17-GTNH:dev")
     api("org.jetbrains:annotations:24.0.1")
     api("com.github.GTNewHorizons:GTNHLib:0.11.34:dev")
+    // Optional client integrations; neither mod nor its dependencies are bundled.
+    compileOnly("com.github.slprime:ChromaticTooltips:1.0.17-GTNH:dev") {transitive = false}
+    compileOnly("com.github.GTNewHorizons:Dashboard:1.0.2:api") {transitive = false}
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
     testRuntimeOnly("it.unimi.dsi:fastutil:8.5.18")
@@ -46,4 +60,21 @@ dependencies {
 
     // Deps for testing (TE) energy handles
     //devOnlyNonPublishable(rfg.deobf(fileTree(dir: 'libs/', include: ['*.jar'])))
+}
+
+test {
+    jvmArgumentProviders.add(new WailaReferencesArgumentProvider(
+        references: files(configurations.compatibilityReference, configurations.compatibilityReferenceLegacy)))
+}
+
+/** Resolves reference jars only when the test JVM starts, after convention-plugin configuration. */
+class WailaReferencesArgumentProvider implements org.gradle.process.CommandLineArgumentProvider {
+    @org.gradle.api.tasks.Classpath
+    org.gradle.api.file.FileCollection references
+
+    /** Supplies fixture paths without putting upstream mods on the test runtime classpath. */
+    @Override
+    Iterable<String> asArguments() {
+        ["-Dwdmla.compatibilityReferences=${references.asPath}".toString()]
+    }
 }

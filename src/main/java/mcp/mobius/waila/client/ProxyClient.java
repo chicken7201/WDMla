@@ -75,7 +75,11 @@ public class ProxyClient extends ProxyServer {
         /** Resets the shared legacy accessor when the client world unloads. */
         @SubscribeEvent
         public void onWorldUnload(WorldEvent.Unload event) {
+            if (!event.world.isRemote) return;
             DataAccessorCommon.instance = new DataAccessorCommon();
+            mcp.mobius.waila.api.impl.DataAccessorFMP.instance.reset();
+            com.gtnewhorizons.wdmla.overlay.RayTracing.instance().clear();
+            com.gtnewhorizons.wdmla.wailacompat.ChromaticTooltipsBridge.clear();
         }
     }
 

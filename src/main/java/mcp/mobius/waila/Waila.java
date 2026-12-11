@@ -34,8 +34,11 @@ import mcp.mobius.waila.overlay.DecoratorRenderer;
 import mcp.mobius.waila.server.ProxyServer;
 import mcp.mobius.waila.utils.ModIdentification;
 
-@Mod(modid = "Waila", name = "Waila", version = "1.9.5", acceptableRemoteVersions = "*")
+@Mod(modid = "Waila", name = "Waila", version = Waila.API_VERSION, acceptableRemoteVersions = "*")
 public class Waila {
+
+    /** Validated against the public API and built-in renderer contracts in the upstream 1.20.2 dev jar. */
+    public static final String API_VERSION = "1.20.2";
 
     // The instance of your mod that Forge uses.
     @Instance("Waila")

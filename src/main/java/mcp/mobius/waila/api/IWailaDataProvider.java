@@ -69,6 +69,12 @@ public interface IWailaDataProvider {
     /** Returns whether this provider has advanced body data for the current target. */
     default boolean hasWailaAdvancedBody(ItemStack itemStack, IWailaDataAccessor accessor,
             IWailaConfigHandler config) {
+        return hasAdvancedBody(itemStack, accessor, config);
+    }
+
+    /** Preserves the original advanced-body callback name for older providers. */
+    @Deprecated
+    default boolean hasAdvancedBody(ItemStack itemStack, IWailaDataAccessor accessor, IWailaConfigHandler config) {
         return false;
     }
 

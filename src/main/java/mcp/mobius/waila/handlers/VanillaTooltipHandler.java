@@ -14,7 +14,9 @@ public class VanillaTooltipHandler {
 
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
+    // Adds the fallback mod-name footer only when ChromaticTooltips does not provide it.
     public void tooltipEvent(ItemTooltipEvent event) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("chromatictooltips")) return;
         String canonicalName = ModIdentification.nameFromStack(event.itemStack);
         if (canonicalName != null && !canonicalName.isEmpty()) event.toolTip.add("\u00a79\u00a7o" + canonicalName);
     }

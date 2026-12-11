@@ -62,6 +62,9 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void postInit(FMLPostInitializationEvent event) {
         super.postInit(event);
+        if (cpw.mods.fml.common.Loader.isModLoaded("dashboard")) {
+            mcp.mobius.waila.overlay.DashboardHud.register();
+        }
         if (Mods.TCONSTUCT.isLoaded()) {
             ProxyTinkersConstruct.init();
         }

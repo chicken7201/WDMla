@@ -64,12 +64,18 @@ public class RayTracing {
         return this.target;
     }
 
+    /** Releases the previous world's target when the HUD is hidden or disconnected. */
+    public void clear() {
+        this.target = null;
+    }
+
     public ItemStack getTargetStack() {
-        return this.target.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK ? this.getIdentifierStack() : null;
+        return this.target != null && this.target.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
+                ? this.getIdentifierStack() : null;
     }
 
     public Entity getTargetEntity() {
-        return this.target.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY ? this.getIdentifierEntity()
+        return this.target != null && this.target.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY ? this.getIdentifierEntity()
                 : null;
     }
 
