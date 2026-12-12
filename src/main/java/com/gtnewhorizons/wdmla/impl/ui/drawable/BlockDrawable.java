@@ -1,5 +1,8 @@
 package com.gtnewhorizons.wdmla.impl.ui.drawable;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
+
 import com.gtnewhorizons.wdmla.api.ui.IDrawable;
 import com.gtnewhorizons.wdmla.api.ui.sizer.IArea;
 import com.gtnewhorizons.wdmla.config.PluginsConfig;
@@ -32,6 +35,12 @@ public class BlockDrawable implements IDrawable {
     /** Renders the selected world block using the rotation accumulated only while targeting blocks. */
     @Override
     public void draw(IArea area) {
+        Minecraft mc = Minecraft.getMinecraft();
+        ItemStack placedItem = PlacedItemDrawable.getPlacedItem(mc.theWorld.getTileEntity(blockX, blockY, blockZ));
+        if (placedItem != null) {
+            PlacedItemDrawable.draw(area, placedItem, rotationPitch);
+            return;
+        }
         // custom viewport is unaffected by GLScalef
         GuiBlockDraw.drawWorldBlock(
                 (int) ((area.getX() - area.getW() * (SIZE_MULTIPLIER - 1) / 2) * OverlayConfig.scale),
