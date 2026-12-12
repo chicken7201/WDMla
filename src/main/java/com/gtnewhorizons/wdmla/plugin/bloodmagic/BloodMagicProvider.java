@@ -61,7 +61,7 @@ public enum BloodMagicProvider implements IBlockComponentProvider, IServerDataPr
     /** Displays altar LP, capacity, tier, and optionally the active recipe progress gauge. */
     private static void appendAltar(ITooltip tooltip, EntityPlayer player, NBTTagCompound data) {
         SigilAccess access = getSigilAccess(player);
-        if (!access.hasDivination()) {
+        if (!access.hasDivination() || !data.hasKey(CURRENT_LP) || !data.hasKey(CAPACITY) || !data.hasKey(TIER)) {
             return;
         }
         tooltip.child(value("hud.msg.wdmla.bloodmagic.current.lp", String.valueOf(data.getInteger(CURRENT_LP))));
@@ -77,6 +77,7 @@ public enum BloodMagicProvider implements IBlockComponentProvider, IServerDataPr
 
     /** Displays chemistry-set progress and its resulting item. */
     private static void appendWritingTable(ITooltip tooltip, NBTTagCompound data) {
+        if (!data.hasKey(PROGRESS)) return;
         tooltip.progress(
                 data.getInteger(PROGRESS),
                 100,

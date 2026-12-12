@@ -40,7 +40,7 @@ public final class LegacyFluidStorageCompat {
             return;
         }
         if (ENDER_IO_WAILA_PROVIDER.equals(provider.getClass().getName()) && hasType(target, ENDER_IO_TANK)) {
-            removeLastAddedRow(start, tooltips);
+            removeDuplicatedFluidRows(start, tooltips);
             return;
         }
         if (isStandardFluidStorage(target)) {
@@ -200,13 +200,6 @@ public final class LegacyFluidStorageCompat {
             }
         }
         return false;
-    }
-
-    /** Removes the final row appended by a provider while preserving its unrelated setup rows. */
-    private static void removeLastAddedRow(int start, List<String> tooltips) {
-        if (tooltips.size() > start) {
-            tooltips.remove(tooltips.size() - 1);
-        }
     }
 
     /** Removes every row appended by the current legacy provider. */

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -21,6 +20,7 @@ import com.gtnewhorizons.wdmla.api.provider.IBlockComponentProvider;
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 import com.mojang.authlib.GameProfile;
 
 import forestry.api.apiculture.BeeManager;
@@ -63,21 +63,24 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
             return;
         }
         NBTTagCompound data = accessor.getServerData();
-        if (data.hasKey("ForestryEnergy")) {
+        if (data.hasKey("ForestryEnergy", 99) && data.hasKey("ForestryMaxEnergy", 99)) {
             tooltip.progress(
                     data.getInteger("ForestryEnergy"),
                     data.getInteger("ForestryMaxEnergy"),
                     StatCollector.translateToLocal("hud.msg.wdmla.energy"));
+            TooltipTransaction.mark(tooltip, "ForestryEnergy");
         }
         if (data.hasKey("ForestryHeat")) {
             tooltip.child(
                     value("hud.msg.wdmla.forestry.engine.heat", data.getInteger("ForestryHeat") / 10D + "°C"));
+            TooltipTransaction.mark(tooltip, "ForestryHeat");
         }
         if (data.hasKey("ForestryTree") && tile instanceof TileTreeContainer treeContainer) {
             appendTree(tooltip, accessor, data, treeContainer);
         }
         if (tile instanceof TileLeaves && data.hasKey("ForestryPollinated")) {
             tooltip.child(value("hud.msg.wdmla.forestry.pollinated", data.getString("ForestryPollinated")));
+            TooltipTransaction.mark(tooltip, "ForestryPollinated");
         }
         if (tile instanceof IBeeHousing) {
             appendBeeHousing(tooltip, accessor, data);
@@ -119,6 +122,7 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
                     value(
                             "hud.msg.wdmla.forestry.main.bee",
                             getBeeTypeName(queenStack) + ": " + getSpeciesName(queen.getGenome())));
+            TooltipTransaction.mark(tooltip, "ForestryQueen");
             appendAnalyzedBee(tooltip, accessor, queen);
         }
 
@@ -130,6 +134,7 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
                             "hud.msg.wdmla.forestry.secondary.bee",
                             StatCollector.translateToLocal("hud.msg.wdmla.forestry.drone") + ": "
                                     + getSpeciesName(drone.getGenome())));
+            TooltipTransaction.mark(tooltip, "ForestryDrone");
             appendAnalyzedBee(tooltip, accessor, drone);
         }
 
@@ -150,6 +155,7 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
                     Math.round(data.getDouble("ForestryBreedProgress") * 10000),
                     10000,
                     StatCollector.translateToLocal("hud.msg.wdmla.forestry.breed.progress"));
+            TooltipTransaction.mark(tooltip, "ForestryBreedProgress");
         }
         if (data.hasKey("ForestryJubilant")) {
             tooltip.child(
@@ -157,6 +163,7 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
                             StatCollector.translateToLocal("hud.msg.wdmla.forestry.jubilant"))
                             : ThemeHelper.INSTANCE.failure(
                                     StatCollector.translateToLocal("hud.msg.wdmla.forestry.not.jubilant"))));
+            TooltipTransaction.mark(tooltip, "ForestryJubilant");
         }
     }
 
@@ -185,6 +192,7 @@ public enum ForestryDetailsProvider implements IBlockComponentProvider, IServerD
                 value(
                         "hud.msg.wdmla.forestry.production",
                         String.format("b^0.52 * %.3f", dummyProduction)));
+        TooltipTransaction.mark(tooltip, "ForestryProduction");
         if (!accessor.showDetails()) {
             tooltip.child(ThemeHelper.INSTANCE.info(StatCollector.translateToLocal("hud.msg.wdmla.show.details")));
             return;

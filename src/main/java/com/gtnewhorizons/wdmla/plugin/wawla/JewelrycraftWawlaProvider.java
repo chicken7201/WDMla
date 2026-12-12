@@ -12,6 +12,7 @@ import com.gtnewhorizons.wdmla.api.provider.IBlockComponentProvider;
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 /** Native WDMla rendering of WAWLA's Jewelrycraft smelting and molding details. */
 public enum JewelrycraftWawlaProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
@@ -34,29 +35,34 @@ public enum JewelrycraftWawlaProvider implements IBlockComponentProvider, IServe
                     value(
                             "hud.msg.wdmla.jewelry.cooling",
                             data.getInteger("cooling") / 20 + "s"));
+            TooltipTransaction.mark(tooltip, "jewelry.cooling");
         }
     }
 
     /** Displays all WAWLA smelter rows. */
     private static void appendSmelter(ITooltip tooltip, NBTTagCompound data) {
-        if (data.getBoolean("hasMoltenMetal")) {
+        if (data.getBoolean("hasMoltenMetal") && data.hasKey("quantity") && data.hasKey("moltenMetal", 10)) {
             ItemStack metal = getMetalStack(data.getCompoundTag("moltenMetal"));
             if (metal != null) {
                 tooltip.child(
                         value(
                                 "hud.msg.wdmla.jewelry.molten",
                                 metal.getDisplayName() + " x " + String.format("%.2f", data.getFloat("quantity") * 10)));
+                TooltipTransaction.mark(tooltip, "jewelry.molten");
             }
         }
-        if (data.getBoolean("hasMetal")) {
+        if (data.getBoolean("hasMetal") && data.hasKey("metal", 10)) {
             ItemStack metal = getMetalStack(data.getCompoundTag("metal"));
             if (metal != null) {
                 tooltip.child(ThemeHelper.INSTANCE.itemStackFullLine(metal));
+                TooltipTransaction.mark(tooltip, "jewelry.unmelted");
             }
+            if (!data.hasKey("melting")) return;
             tooltip.child(
                     value(
                             "hud.msg.wdmla.jewelry.melt.time",
                             data.getInteger("melting") / 20 + "s"));
+            TooltipTransaction.mark(tooltip, "jewelry.melttime");
         }
     }
 

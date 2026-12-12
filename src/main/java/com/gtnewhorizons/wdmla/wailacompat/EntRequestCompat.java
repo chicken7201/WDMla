@@ -9,13 +9,14 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+
 import cpw.mods.fml.common.network.NetworkRegistry;
 import io.netty.channel.ChannelHandlerContext;
 import mcp.mobius.waila.api.IWailaEntityProvider;
 import mcp.mobius.waila.api.impl.ModuleRegistrar;
 import mcp.mobius.waila.network.Message0x03EntRequest;
 import mcp.mobius.waila.utils.AccessHelper;
-import mcp.mobius.waila.utils.NBTUtil;
 import mcp.mobius.waila.utils.WailaExceptionHandler;
 
 /**
@@ -36,21 +37,24 @@ public class EntRequestCompat {
                 for (List<IWailaEntityProvider> providersList : ModuleRegistrar.instance().getNBTEntityProviders(entity)
                         .values()) {
                     for (IWailaEntityProvider provider : providersList) {
-                        try {
-                            tag = provider.getNBTData(player, entity, tag, world);
-                        } catch (AbstractMethodError ame) {
-                            tag = AccessHelper.getNBTData(provider, entity, tag);
-                        }
+                        ProviderGuard.SERVER.collect(provider, tag, data -> {
+                            try {
+                                return provider.getNBTData(player, entity, data, world);
+                            } catch (AbstractMethodError | NoSuchMethodError missing) {
+                                return AccessHelper.getNBTData(provider, entity, (NBTTagCompound) tag.copy());
+                            }
+                        });
                     }
                 }
 
             } else {
-                entity.writeToNBT(tag);
-                tag = NBTUtil.createTag(tag, msg.keys);
+                NBTTagCompound snapshot = (NBTTagCompound) tag.copy();
+                entity.writeToNBT(snapshot);
+                for (String key : snapshot.func_150296_c()) tag.setTag(key, snapshot.getTag(key));
             }
 
             tag.setInteger("WailaEntityID", entity.getEntityId());
-        } catch (Throwable e) {
+        } catch (Exception e) {
             WailaExceptionHandler.handleErr(e, entity.getClass().toString(), null);
         }
     }

@@ -121,7 +121,9 @@ public enum HarvestToolProvider implements IBlockComponentProvider {
             harvestabilityText = assembleHarvestabilityText(info);
         }
 
-        ((ITooltip) itemNameRow).child(harvestabilityIcon);
+        if (harvestabilityIcon instanceof ITooltip icon && icon.childrenSize() > 0) {
+            ((ITooltip) itemNameRow).child(icon);
+        }
         if (harvestabilityText != null) {
             tooltip.child(harvestabilityText);
         }

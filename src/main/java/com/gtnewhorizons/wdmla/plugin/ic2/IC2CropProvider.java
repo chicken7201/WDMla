@@ -31,13 +31,16 @@ public enum IC2CropProvider implements IBlockComponentProvider, IServerDataProvi
             return;
         }
         NBTTagCompound data = accessor.getServerData();
+        if (!data.hasKey("scanLevel") || !data.hasKey("canGrow") || !data.hasKey("canHarvest")) return;
         int scanLevel = data.getByte("scanLevel");
         if (scanLevel > 0) {
             appendIdentityAndGrowth(tooltip, cropTile, crop, data);
         } else if (crop.tier() == 0) {
             tooltip.child(ThemeHelper.INSTANCE.danger(StatCollector.translateToLocal("hud.msg.wdmla.ic2.weed")));
         }
-        if (scanLevel >= 4) {
+        if (scanLevel >= 4 && data.hasKey("growth") && data.hasKey("gain") && data.hasKey("resistance")
+                && data.hasKey("fertilizer") && data.hasKey("water") && data.hasKey("weedex")
+                && data.hasKey("nutrients") && data.hasKey("humidity") && data.hasKey("airQuality")) {
             appendDetailedStats(tooltip, data);
         }
     }
@@ -69,7 +72,7 @@ public enum IC2CropProvider implements IBlockComponentProvider, IServerDataProvi
                         cropTile.getSize() + " / " + maximumSize));
         int duration = crop.growthDuration(cropTile);
         int points = data.getInteger("growthPoints");
-        if (cropTile.getSize() < maximumSize && duration > 0 && points >= 0) {
+        if (cropTile.getSize() < maximumSize && duration > 0 && data.hasKey("growthPoints") && points >= 0) {
             tooltip.progress(points, duration, StatCollector.translateToLocal("hud.msg.wdmla.growth"));
         }
     }

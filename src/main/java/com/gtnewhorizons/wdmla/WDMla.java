@@ -1,5 +1,7 @@
 package com.gtnewhorizons.wdmla;
 
+import java.util.Map;
+
 import net.minecraft.launchwrapper.Launch;
 
 import com.gtnewhorizon.gtnhlib.config.ConfigException;
@@ -7,6 +9,7 @@ import com.gtnewhorizon.gtnhlib.config.ConfigurationManager;
 import com.gtnewhorizons.wdmla.config.General;
 import com.gtnewhorizons.wdmla.config.PluginsConfig;
 import com.gtnewhorizons.wdmla.example.TestMode;
+import com.gtnewhorizons.wdmla.impl.ServerSupport;
 
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
@@ -14,6 +17,8 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.network.NetworkCheckHandler;
+import cpw.mods.fml.relauncher.Side;
 import mcp.mobius.waila.Tags;
 
 /**
@@ -73,6 +78,13 @@ public class WDMla {
     // register server commands in this event handler (Remove if not needed)
     public void serverStarting(FMLServerStartingEvent event) {
         proxy.serverStarting(event);
+    }
+
+    /** Observes server capabilities without rejecting any previously accepted peer. */
+    @NetworkCheckHandler
+    public boolean checkPeer(Map<String, String> mods, Side remote) {
+        if (remote == Side.SERVER) ServerSupport.observe(mods);
+        return true;
     }
 
     public static boolean isDevEnv() {

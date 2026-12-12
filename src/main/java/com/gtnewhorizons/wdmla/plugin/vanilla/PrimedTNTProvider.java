@@ -20,6 +20,7 @@ public enum PrimedTNTProvider
 
     @Override
     public void appendTooltip(ITooltip tooltip, EntityAccessor accessor) {
+        if (!accessor.getServerData().hasKey("Fuse", 99)) return;
         TimeFormattingPattern timePattern = WDMlaConfig.instance().getTimeFormatter(this);
         tooltip.child(
                 ThemeHelper.INSTANCE

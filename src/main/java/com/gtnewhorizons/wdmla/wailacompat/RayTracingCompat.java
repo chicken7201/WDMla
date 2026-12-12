@@ -12,6 +12,8 @@ import net.minecraft.util.MovingObjectPosition;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+
 import mcp.mobius.waila.api.IWailaDataProvider;
 import mcp.mobius.waila.api.IWailaEntityProvider;
 import mcp.mobius.waila.api.impl.ConfigHandler;
@@ -36,7 +38,9 @@ public enum RayTracingCompat {
             for (List<IWailaEntityProvider> listProviders : ModuleRegistrar.instance()
                     .getOverrideEntityProviders(target.entityHit).values()) {
                 for (IWailaEntityProvider provider : listProviders) {
-                    ents.add(provider.getWailaOverride(DataAccessorCommon.instance, ConfigHandler.instance()));
+                    Entity override = ProviderGuard.CLIENT.call(provider, null,
+                            () -> provider.getWailaOverride(DataAccessorCommon.instance, ConfigHandler.instance()));
+                    if (override != null) ents.add(override);
                 }
             }
         }
@@ -59,11 +63,11 @@ public enum RayTracingCompat {
             for (List<IWailaDataProvider> providersList : ModuleRegistrar.instance().getStackProviders(mouseoverBlock)
                     .values()) {
                 for (IWailaDataProvider provider : providersList) {
-                    ItemStack providerStack = provider
-                            .getWailaStack(DataAccessorCommon.instance, ConfigHandler.instance());
+                    ItemStack providerStack = ProviderGuard.CLIENT.call(provider, null,
+                            () -> provider.getWailaStack(DataAccessorCommon.instance, ConfigHandler.instance()));
                     if (providerStack != null) {
 
-                        if (providerStack.getItem() == null) return null;
+                        if (providerStack.getItem() == null) continue;
 
                         items.add(providerStack);
                     }
@@ -76,11 +80,11 @@ public enum RayTracingCompat {
                     .values()) {
 
                 for (IWailaDataProvider provider : providersList) {
-                    ItemStack providerStack = provider
-                            .getWailaStack(DataAccessorCommon.instance, ConfigHandler.instance());
+                    ItemStack providerStack = ProviderGuard.CLIENT.call(provider, null,
+                            () -> provider.getWailaStack(DataAccessorCommon.instance, ConfigHandler.instance()));
                     if (providerStack != null) {
 
-                        if (providerStack.getItem() == null) return null;
+                        if (providerStack.getItem() == null) continue;
 
                         items.add(providerStack);
                     }

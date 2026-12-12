@@ -15,6 +15,8 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+import com.gtnewhorizons.wdmla.impl.ServerSupport;
 import com.gtnewhorizons.wdmla.impl.WDMlaCommonRegistration;
 
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -41,13 +43,12 @@ public class EntityAccessorImpl extends AccessorImpl implements EntityAccessor {
 
         for (IServerDataProvider<EntityAccessor> provider : WDMlaCommonRegistration.instance()
                 .getEntityNBTProviders(entity)) {
-            try {
+            ProviderGuard.SERVER.collect(provider, tag, data -> {
                 provider.appendServerData(
-                        tag,
+                        data,
                         new EntityAccessorImpl.Builder().level(world).player(player).entity(entity).build());
-            } catch (AbstractMethodError | NoSuchMethodError ame) {
-                // tag = AccessHelper.getNBTData(provider, entity, tag, world, msg.posX, msg.posY, msg.posZ);
-            }
+                return data;
+            });
         }
 
         tag.setInteger("EntityId", entity.getEntityId());
@@ -69,10 +70,7 @@ public class EntityAccessorImpl extends AccessorImpl implements EntityAccessor {
         if (!verify) {
             return true;
         }
-        if (!data.hasKey("EntityId")) {
-            return false;
-        }
-        return data.getInteger("EntityId") == getEntity().getEntityId();
+        return ServerSupport.matchesEntity(data, getEntity().getEntityId());
     }
 
     public static class Builder implements EntityAccessor.Builder {

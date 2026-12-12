@@ -15,6 +15,7 @@ import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.config.PluginsConfig;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 import joptsimple.internal.Strings;
 
@@ -33,6 +34,7 @@ public enum PetProvider implements IEntityComponentProvider, IServerDataProvider
                                     pet.isSitting() ? StatCollector.translateToLocal("hud.msg.wdmla.yes")
                                             : StatCollector.translateToLocal("hud.msg.wdmla.no"))
                             .tag(VanillaIdentifiers.PET));
+            TooltipTransaction.mark(tooltip, "wdmla:pet_sit");
         }
 
         String ownerUUID = accessor.getServerData().getString("OwnerUUID");
@@ -48,6 +50,7 @@ public enum PetProvider implements IEntityComponentProvider, IServerDataProvider
         tooltip.child(
                 ThemeHelper.INSTANCE.value(StatCollector.translateToLocal("hud.msg.wdmla.owner"), ownerString)
                         .tag(VanillaIdentifiers.PET));
+        TooltipTransaction.mark(tooltip, "wdmla:pet_owner");
     }
 
     @Override

@@ -18,6 +18,8 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+import com.gtnewhorizons.wdmla.impl.ServerSupport;
 import com.gtnewhorizons.wdmla.impl.WDMlaCommonRegistration;
 
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -42,6 +44,7 @@ public class BlockAccessorImpl extends AccessorImpl implements BlockAccessor {
 
     public static void handleRequest(ChannelHandlerContext ctx, NBTTagCompound tag, Message0x01TERequest msg) {
         World world = DimensionManager.getWorld(msg.dim);
+        if (world == null) return;
         TileEntity entity = world.getTileEntity(msg.posX, msg.posY, msg.posZ);
         Block block = world.getBlock(msg.posX, msg.posY, msg.posZ);
         int meta = world.getBlockMetadata(msg.posX, msg.posY, msg.posZ);
@@ -50,14 +53,13 @@ public class BlockAccessorImpl extends AccessorImpl implements BlockAccessor {
 
         for (IServerDataProvider<BlockAccessor> provider : WDMlaCommonRegistration.instance()
                 .getBlockNBTProviders(block, entity)) {
-            try {
+            ProviderGuard.SERVER.collect(provider, tag, data -> {
                 provider.appendServerData(
-                        tag,
+                        data,
                         new BlockAccessorImpl.Builder().level(world).player(player).block(block).tileEntity(entity)
                                 .meta(meta).build());
-            } catch (AbstractMethodError | NoSuchMethodError ame) {
-                // tag = AccessHelper.getNBTData(provider, entity, tag, world, msg.posX, msg.posY, msg.posZ);
-            }
+                return data;
+            });
         }
 
     }
@@ -93,11 +95,8 @@ public class BlockAccessorImpl extends AccessorImpl implements BlockAccessor {
         if (!verify) {
             return true;
         }
-        int x = data.getInteger("x");
-        int y = data.getInteger("y");
-        int z = data.getInteger("z");
         MovingObjectPosition hitPos = getHitResult();
-        return x == hitPos.blockX && y == hitPos.blockY && z == hitPos.blockZ;
+        return ServerSupport.matchesBlock(data, hitPos.blockX, hitPos.blockY, hitPos.blockZ);
     }
 
     public static class Builder implements BlockAccessor.Builder {

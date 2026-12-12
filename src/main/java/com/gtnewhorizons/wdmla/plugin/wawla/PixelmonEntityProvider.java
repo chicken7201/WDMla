@@ -10,6 +10,7 @@ import com.gtnewhorizons.wdmla.api.provider.IEntityComponentProvider;
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 /** Reimplements WAWLA's complete Pixelmon entity details without a compile-time Pixelmon dependency. */
 public enum PixelmonEntityProvider implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
@@ -23,6 +24,7 @@ public enum PixelmonEntityProvider implements IEntityComponentProvider, IServerD
             return;
         }
         NBTTagCompound data = accessor.getServerData();
+        if (!data.hasKey("Nature") || !data.hasKey("Ability") || !data.hasKey("Growth") || !data.hasKey("Friendship")) return;
         tooltip.child(value("hud.msg.wdmla.pixelmon.nature", enumName("EnumNature", data.getShort("Nature"))));
         tooltip.child(value("hud.msg.wdmla.pixelmon.ability", data.getString("Ability")));
         tooltip.child(value("hud.msg.wdmla.pixelmon.size", enumName("EnumGrowth", data.getShort("Growth"))));
@@ -31,12 +33,24 @@ public enum PixelmonEntityProvider implements IEntityComponentProvider, IServerD
             ItemStack held = ItemStack.loadItemStackFromNBT(data.getCompoundTag("HeldItemStack"));
             if (held != null) {
                 tooltip.child(ThemeHelper.INSTANCE.itemStackFullLine(held));
+                TooltipTransaction.mark(tooltip, "pixelmon.helditem");
             }
         }
-        tooltip.child(value("hud.msg.wdmla.pixelmon.iv", formatStats(data, "IV")));
-        if (!data.getString("OwnerUUID").isEmpty()) {
-            tooltip.child(value("hud.msg.wdmla.pixelmon.ev", formatStats(data, "EV")));
+        if (hasStats(data, "IV")) {
+            tooltip.child(value("hud.msg.wdmla.pixelmon.iv", formatStats(data, "IV")));
+            TooltipTransaction.mark(tooltip, "pixelmon.iv");
         }
+        if (!data.getString("OwnerUUID").isEmpty() && hasStats(data, "EV")) {
+            tooltip.child(value("hud.msg.wdmla.pixelmon.ev", formatStats(data, "EV")));
+            TooltipTransaction.mark(tooltip, "pixelmon.ev");
+        }
+    }
+
+    /** Avoids presenting missing stat fields as zero. */
+    private static boolean hasStats(NBTTagCompound data, String prefix) {
+        return data.hasKey(prefix + "Attack", 99) && data.hasKey(prefix + "Defence", 99)
+                && data.hasKey(prefix + "HP", 99) && data.hasKey(prefix + "SpAtt", 99)
+                && data.hasKey(prefix + "SpDef", 99) && data.hasKey(prefix + "Speed", 99);
     }
 
     /** Converts Pixelmon's nature and growth enum index into the enum's own display string. */

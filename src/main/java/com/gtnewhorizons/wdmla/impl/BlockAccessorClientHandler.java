@@ -7,7 +7,6 @@ import java.util.function.Function;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.config.Configuration;
 
-import com.gtnewhorizons.wdmla.api.Identifiers;
 import com.gtnewhorizons.wdmla.api.accessor.AccessorClientHandler;
 import com.gtnewhorizons.wdmla.api.accessor.BlockAccessor;
 import com.gtnewhorizons.wdmla.api.provider.IComponentProvider;
@@ -15,6 +14,7 @@ import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.provider.IWDMlaProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.config.WDMlaConfig;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 import com.gtnewhorizons.wdmla.wailacompat.DataProviderCompat;
 import com.gtnewhorizons.wdmla.wailacompat.RayTracingCompat;
 import com.gtnewhorizons.wdmla.wailacompat.TooltipCompat;
@@ -44,10 +44,12 @@ public class BlockAccessorClientHandler implements AccessorClientHandler<BlockAc
         }
 
         // Step 1: check WDMla has providers
-        for (IServerDataProvider<BlockAccessor> provider : WDMlaCommonRegistration.instance()
-                .getBlockNBTProviders(accessor.getBlock(), accessor.getTileEntity())) {
-            if (provider.shouldRequestData(accessor)) {
-                return true;
+        if (ServerSupport.nativeRequests()) {
+            for (IServerDataProvider<BlockAccessor> provider : WDMlaCommonRegistration.instance()
+                    .getBlockNBTProviders(accessor.getBlock(), accessor.getTileEntity())) {
+                if (ProviderGuard.CLIENT.call(provider, false, () -> provider.shouldRequestData(accessor))) {
+                    return true;
+                }
             }
         }
 
@@ -78,23 +80,18 @@ public class BlockAccessorClientHandler implements AccessorClientHandler<BlockAc
         }
 
         // step 2: gather WDMla tooltip components including icon, block name and mod name (with WailaStack override)
-        boolean nativeItemStorageRendered = false;
+        HashSet<String> rendered = new HashSet<>();
         for (IComponentProvider<BlockAccessor> provider : WDMlaClientRegistration.instance().getBlockProviders(
                 accessor.getBlock(),
-                iComponentProvider -> WDMlaConfig.instance().isProviderEnabled(iComponentProvider))) {
-            ITooltip middleTooltip = tooltipProvider.apply(provider);
-            int previousChildren = middleTooltip.childrenSize();
-            provider.appendTooltip(middleTooltip, accessor);
-            if (Identifiers.ITEM_STORAGE.equals(provider.getUid())
-                    && middleTooltip.childrenSize() > previousChildren) {
-                nativeItemStorageRendered = true;
-            }
+                candidate -> ProviderGuard.CLIENT.call(candidate, false,
+                        () -> WDMlaConfig.instance().isProviderEnabled(candidate)))) {
+            TooltipTransaction.append(provider, tooltipProvider.apply(provider), accessor, rendered);
         }
 
         // step 3: gather raw tooltip lines from the old Waila api (this may include Waila regex which represents
         // ItemStack or Progressbar)
         List<String> legacyTooltips = dataProviderCompat
-                .getLegacyBlockTooltips(itemForm, legacyAccessor, nativeItemStorageRendered);
+                .getLegacyBlockTooltips(itemForm, legacyAccessor, rendered);
 
         // step 4: Convert legacy tooltip String to actual various WDMla component
         ITooltip convertedTooltips = tooltipCompat.computeRenderables(legacyTooltips);

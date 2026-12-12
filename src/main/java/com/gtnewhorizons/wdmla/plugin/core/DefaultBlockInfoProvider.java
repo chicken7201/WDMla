@@ -51,9 +51,7 @@ public enum DefaultBlockInfoProvider implements IBlockComponentProvider {
         ITooltip row = tooltip.horizontal();
         ItemStack itemStack = overrideStack != null ? overrideStack : accessor.getItemForm();
         if (PluginsConfig.core.defaultBlock.showIcon) {
-            if (PluginsConfig.core.defaultBlock.fancyRenderer == PluginsConfig.Core.fancyRendererMode.ALL
-                    || (PluginsConfig.core.defaultBlock.fancyRenderer == PluginsConfig.Core.fancyRendererMode.FALLBACK
-                            && itemStack.getItem() == null)) {
+            if (useModel(overrideStack != null, itemStack.getItem() != null, PluginsConfig.core.defaultBlock.fancyRenderer)) {
                 row.child(
                         new BlockComponent(
                                 accessor.getHitResult().blockX,
@@ -109,6 +107,12 @@ public enum DefaultBlockInfoProvider implements IBlockComponentProvider {
                                 .tag(Identifiers.MOD_NAME));
             }
         }
+    }
+
+    /** Explicit Waila stack overrides such as hovered recipe ingredients own the icon even in ALL mode. */
+    static boolean useModel(boolean override, boolean item, PluginsConfig.Core.fancyRendererMode mode) {
+        return !override && (mode == PluginsConfig.Core.fancyRendererMode.ALL
+                || (!item && mode == PluginsConfig.Core.fancyRendererMode.FALLBACK));
     }
 
     @Override

@@ -6,6 +6,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.gtnewhorizons.wdmla.api.ui.IDrawable;
 import com.gtnewhorizons.wdmla.api.ui.sizer.IArea;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
 import com.gtnewhorizons.wdmla.impl.ui.component.Component;
 import com.gtnewhorizons.wdmla.impl.ui.sizer.Padding;
 import com.gtnewhorizons.wdmla.impl.ui.sizer.Size;
@@ -24,7 +25,9 @@ public class LegacyRendererComponent extends Component {
 
     /** Converts the legacy AWT dimension into a safe WDMla component size. */
     private static Size getRendererSize(IWailaTooltipRenderer renderer, String[] args) {
-        Dimension dimension = renderer.getSize(args, DataAccessorCommon.instance);
+        Dimension dimension = ProviderGuard.CLIENT.call(renderer, null,
+                () -> java.util.Objects.requireNonNull(renderer.getSize(args, DataAccessorCommon.instance)));
+        if (dimension == null) return new Size(0, 0);
         return new Size(Math.max(dimension.width, 0), Math.max(dimension.height, 0));
     }
 
@@ -43,6 +46,14 @@ public class LegacyRendererComponent extends Component {
         /** Translates WDMla's absolute area to the legacy renderer's local coordinate system. */
         @Override
         public void draw(IArea area) {
+            ProviderGuard.CLIENT.call(renderer, false, () -> {
+                render(area);
+                return true;
+            });
+        }
+
+        /** Keeps the renderer origin scoped to this callback. */
+        private void render(IArea area) {
             if (renderer instanceof IWailaVariableWidthTooltipRenderer variableWidthRenderer) {
                 variableWidthRenderer.setMaxLineWidth(Math.max(0, Math.round(area.getW())));
             }

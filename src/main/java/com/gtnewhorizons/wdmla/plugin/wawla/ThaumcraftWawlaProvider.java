@@ -14,6 +14,7 @@ import com.gtnewhorizons.wdmla.api.provider.IBlockComponentProvider;
 import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 /** Native WDMla rendering of all Thaumcraft details that WAWLA exposed. */
 public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
@@ -33,8 +34,9 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
             appendEssentiaJar(tooltip, data);
         } else if (type.endsWith("TileMirror") || type.endsWith("TileMirrorEssentia")) {
             appendMirror(tooltip, data);
-        } else if (type.endsWith("TileJarBrain")) {
+        } else if (type.endsWith("TileJarBrain") && data.hasKey("XP", 99)) {
             tooltip.child(value("hud.msg.wdmla.experience", String.valueOf(data.getInteger("XP"))));
+            TooltipTransaction.mark(tooltip, "thaumcraft.experience");
         } else if (type.endsWith("TileDeconstructionTable")) {
             appendAspect(tooltip, data.getString("Aspect"));
         } else if (type.endsWith("TileWandPedestal")) {
@@ -43,6 +45,7 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
             ItemStack stack = getStackInSlot(data, 0);
             if (stack != null) {
                 tooltip.child(ThemeHelper.INSTANCE.itemStackFullLine(stack));
+                TooltipTransaction.mark(tooltip, "item");
             }
         }
     }
@@ -53,12 +56,13 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
         int amount = data.getShort("Amount");
         if (amount > 0) {
             tooltip.child(value("hud.msg.wdmla.amount", String.valueOf(amount)));
+            TooltipTransaction.mark(tooltip, "amount");
         }
     }
 
     /** Displays mirror destination coordinates and dimension when linked. */
     private static void appendMirror(ITooltip tooltip, NBTTagCompound data) {
-        if (!data.getBoolean("linked")) {
+        if (!data.getBoolean("linked") || !data.hasKey("linkX") || !data.hasKey("linkY") || !data.hasKey("linkZ")) {
             return;
         }
         String position = String.format(
@@ -67,10 +71,13 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
                 data.getInteger("linkY"),
                 data.getInteger("linkZ"));
         tooltip.child(value("hud.msg.wdmla.thaumcraft.linked", position));
+        TooltipTransaction.mark(tooltip, "thaumcraft.linked");
 
+        if (!data.hasKey("linkDim")) return;
         WorldProvider provider = DimensionManager.getProvider(data.getInteger("linkDim"));
         if (provider != null) {
             tooltip.child(value("hud.msg.wdmla.dimension", provider.getDimensionName()));
+            TooltipTransaction.mark(tooltip, "thaumcraft.dimension");
         }
     }
 
@@ -81,6 +88,7 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
             return;
         }
         tooltip.child(ThemeHelper.INSTANCE.itemStackFullLine(wand));
+        TooltipTransaction.mark(tooltip, "wand");
         NBTTagCompound wandData = wand.getTagCompound();
         if (wandData == null || !wandData.hasKey("aqua")) {
             return;
@@ -94,6 +102,7 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
                 wandData.getInteger("ordo") / 100F,
                 wandData.getInteger("perditio") / 100F);
         tooltip.child(value("hud.msg.wdmla.thaumcraft.wand.charge", charge));
+        TooltipTransaction.mark(tooltip, "wandCharge");
     }
 
     /** Adds an aspect row only when the tile actually contains an aspect. */
@@ -101,6 +110,7 @@ public enum ThaumcraftWawlaProvider implements IBlockComponentProvider, IServerD
         if (aspect != null && !aspect.isEmpty()) {
             String displayName = Character.toUpperCase(aspect.charAt(0)) + aspect.substring(1);
             tooltip.child(value("hud.msg.wdmla.thaumcraft.aspect", displayName));
+            TooltipTransaction.mark(tooltip, "thaumcraft.aspect");
         }
     }
 

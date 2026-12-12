@@ -49,6 +49,7 @@ import com.gtnewhorizons.wdmla.impl.ui.component.HPanelComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.ItemComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.RectComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.TextComponent;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 import com.gtnewhorizons.wdmla.impl.ui.sizer.Size;
 import com.gtnewhorizons.wdmla.impl.ui.style.PanelStyle;
 import com.gtnewhorizons.wdmla.impl.ui.style.RectStyle;
@@ -120,7 +121,7 @@ public class ItemStorageProvider<T extends Accessor> implements IComponentProvid
         for (NBTTagCompound itemNBT : contentDecodedGroup.views) {
             ItemStack item = ItemStack.loadItemStackFromNBT(itemNBT);
             if (item != null) {
-                item.stackSize = itemNBT.getInteger("intCount");
+                if (itemNBT.hasKey("intCount", 99)) item.stackSize = itemNBT.getInteger("intCount");
                 itemStacks.add(item);
             }
         }
@@ -157,7 +158,7 @@ public class ItemStorageProvider<T extends Accessor> implements IComponentProvid
                                     .size(new Size(50, 1)));
                 }
             }
-            if (group.views.isEmpty() && group.extraData != null) {
+            if (group.views.isEmpty() && group.extraData != null && group.extraData.hasKey("Collecting", 99)) {
                 float progress = group.extraData.getFloat("Collecting");
                 if (progress >= 0 && progress < 1) {
                     String collectingText = StatCollector.translateToLocal("hud.msg.wdmla.collectingItems");
@@ -181,6 +182,7 @@ public class ItemStorageProvider<T extends Accessor> implements IComponentProvid
                 }
                 if (i > 0 && (showName.isTrue() || drawnCount >= config.itemsPerLine)) {
                     theTooltip.child(elements);
+                    if (elements.childrenSize() > 0) TooltipTransaction.mark(theTooltip, "storage.items");
                     elements = new HPanelComponent();
                     rowSpacing = new PanelStyle().getSpacing();
                     drawnCount = 0;
@@ -206,6 +208,7 @@ public class ItemStorageProvider<T extends Accessor> implements IComponentProvid
 
             if (elements.childrenSize() > 0) {
                 theTooltip.child(elements);
+                TooltipTransaction.mark(theTooltip, "storage.items");
             }
         });
     }

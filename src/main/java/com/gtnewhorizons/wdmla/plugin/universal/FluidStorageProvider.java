@@ -40,6 +40,7 @@ import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
 import com.gtnewhorizons.wdmla.impl.ui.component.FluidComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.HPanelComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.ProgressComponent;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 import com.gtnewhorizons.wdmla.impl.ui.component.VPanelComponent;
 import com.gtnewhorizons.wdmla.impl.ui.drawable.FluidDrawable;
 import com.gtnewhorizons.wdmla.impl.ui.sizer.Padding;
@@ -108,6 +109,7 @@ public class FluidStorageProvider<T extends Accessor> implements IComponentProvi
                     case ICON_TEXT -> appendIconText(theTooltip, view, description);
                     case TEXT -> theTooltip.child(description);
                 }
+                TooltipTransaction.mark(theTooltip, "storage.fluids");
             }
             if (group.extraData != null) {
                 int extra = group.extraData.getInteger("+");

@@ -23,6 +23,7 @@ public abstract class Component implements IComponent {
     protected IDrawable foreground;
 
     protected ResourceLocation tag;
+    String legacyFeature;
 
     protected Component(IPadding padding, ISize size, IDrawable foreground) {
         this.padding = padding;

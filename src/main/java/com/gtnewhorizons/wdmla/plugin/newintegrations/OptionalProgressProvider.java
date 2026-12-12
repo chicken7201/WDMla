@@ -49,7 +49,8 @@ abstract class OptionalProgressProvider implements IBlockComponentProvider, ISer
     public final void appendTooltip(ITooltip tooltip, BlockAccessor accessor) {
         TileEntity tile = accessor.getTileEntity();
         NBTTagCompound data = accessor.getServerData();
-        if (tile == null || !tileName.equals(tile.getClass().getName()) || !data.hasKey(maximumKey())) {
+        if (tile == null || !tileName.equals(tile.getClass().getName())
+                || !data.hasKey(currentKey(), 99) || !data.hasKey(maximumKey(), 99)) {
             return;
         }
         int maximum = data.getInteger(maximumKey());

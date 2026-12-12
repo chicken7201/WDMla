@@ -3,14 +3,15 @@ package com.gtnewhorizons.wdmla.wailacompat;
 import static mcp.mobius.waila.api.SpecialChars.*;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.gtnewhorizons.wdmla.api.ITTRenderParser;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
 import com.gtnewhorizons.wdmla.impl.ui.component.Component;
+import com.gtnewhorizons.wdmla.impl.ui.component.HPanelComponent;
 import com.gtnewhorizons.wdmla.impl.ui.component.VPanelComponent;
 import com.gtnewhorizons.wdmla.wailacompat.parser.AspectArgsParser;
 import com.gtnewhorizons.wdmla.wailacompat.parser.BarArgsParser;
@@ -47,48 +48,57 @@ public class TooltipCompat {
     public ITooltip computeRenderables(List<String> legacyTextData) {
         ITooltip verticalLayout = new VPanelComponent();
 
-        ArrayList<ArrayList<String>> lines = new ArrayList<>();
-        for (String s : legacyTextData) {
-
-            ArrayList<String> line = new ArrayList<>(Arrays.asList(patternTab.split(s)));
-            lines.add(line);
+        List<ITooltip> parsed = new ArrayList<>();
+        java.util.Set<Object> failed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        DataProviderCompat.ProviderRows sources = legacyTextData instanceof DataProviderCompat.ProviderRows rows ? rows : null;
+        for (String line : legacyTextData) {
+            Object owner = sources == null ? null : sources.sources.get(line);
+            ITooltip result = owner == null ? parseLine(line) : ProviderGuard.CLIENT.call(owner, null, () -> parseLine(line));
+            if (result == null && owner != null) failed.add(owner);
+            parsed.add(result);
         }
-
-        for (int i = 0; i < lines.size(); i++) {
-            ITooltip lineComponent = verticalLayout.horizontal();
-            for (int c = 0; c < lines.get(i).size(); c++) { // We check all the columns for this line
-                String currentLine = lines.get(i).get(c);
-                Matcher lineMatcher = patternLineSplit.matcher(currentLine);
-
-                while (lineMatcher.find()) {
-                    String cs = lineMatcher.group();
-                    Matcher renderMatcher = patternRender.matcher(cs); // We keep a matcher here to be able to check if
-                    // we have a Renderer. Might be better to do a
-                    // startWith + full matcher init after the check
-                    Matcher iconMatcher = patternIcon.matcher(cs);
-
-                    if (renderMatcher.find()) {
-                        String renderName = renderMatcher.group("name");
-                        String[] rendererArgs = splitRendererArgs(renderMatcher.group("args"));
-                        Component modernComponent = parseModernRenderer(renderName, rendererArgs);
-                        if (modernComponent != null) {
-                            lineComponent.child(modernComponent);
-                        } else {
-                            IWailaTooltipRenderer renderer = ModuleRegistrar.instance().getTooltipRenderer(renderName);
-                            if (renderer != null) {
-                                lineComponent.child(new LegacyRendererComponent(renderer, rendererArgs));
-                            }
-                        }
-                    } else if (iconMatcher.find()) {
-                        String iconArg = iconMatcher.group("type");
-                        lineComponent.child(iconParser.parse(new String[] { iconArg }));
-                    } else {
-                        lineComponent.text(DisplayUtil.stripWailaSymbols(cs));
-                    }
-                }
+        for (int i = 0; i < parsed.size(); i++) {
+            if (parsed.get(i) != null && (sources == null || !failed.contains(sources.sources.get(legacyTextData.get(i))))) {
+                verticalLayout.child(parsed.get(i));
             }
         }
         return verticalLayout;
+    }
+
+    /** Converts a complete row before publishing any of its columns. */
+    private ITooltip parseLine(String line) {
+        ITooltip lineComponent = new HPanelComponent();
+        for (String currentLine : patternTab.split(line)) {
+            Matcher lineMatcher = patternLineSplit.matcher(currentLine);
+
+            while (lineMatcher.find()) {
+                String cs = lineMatcher.group();
+                Matcher renderMatcher = patternRender.matcher(cs); // We keep a matcher here to be able to check if
+                // we have a Renderer. Might be better to do a
+                // startWith + full matcher init after the check
+                Matcher iconMatcher = patternIcon.matcher(cs);
+
+                if (renderMatcher.find()) {
+                    String renderName = renderMatcher.group("name");
+                    String[] rendererArgs = splitRendererArgs(renderMatcher.group("args"));
+                    Component modernComponent = parseModernRenderer(renderName, rendererArgs);
+                    if (modernComponent != null) {
+                        lineComponent.child(modernComponent);
+                    } else {
+                        IWailaTooltipRenderer renderer = ModuleRegistrar.instance().getTooltipRenderer(renderName);
+                        if (renderer != null) {
+                            lineComponent.child(new LegacyRendererComponent(renderer, rendererArgs));
+                        }
+                    }
+                } else if (iconMatcher.find()) {
+                    String iconArg = iconMatcher.group("type");
+                    lineComponent.child(iconParser.parse(new String[] { iconArg }));
+                } else {
+                    lineComponent.text(DisplayUtil.stripWailaSymbols(cs));
+                }
+            }
+        }
+        return lineComponent;
     }
 
     /** Selects the native WDMla implementation for every renderer built into current GTNH Waila and GregTech. */

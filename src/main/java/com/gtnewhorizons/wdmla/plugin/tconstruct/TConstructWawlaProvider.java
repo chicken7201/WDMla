@@ -16,6 +16,7 @@ import com.gtnewhorizons.wdmla.api.provider.IServerDataProvider;
 import com.gtnewhorizons.wdmla.api.ui.IComponent;
 import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 /** Reimplements WAWLA's drying-rack, slab-furnace, and hidden-landmine integration. */
 public enum TConstructWawlaProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
@@ -53,6 +54,7 @@ public enum TConstructWawlaProvider implements IBlockComponentProvider, IServerD
         ItemStack drying = getStackInSlot(data, 0);
         if (drying != null) {
             tooltip.child(ThemeHelper.INSTANCE.itemStackFullLine(drying));
+            TooltipTransaction.mark(tooltip, "item");
         }
         int current = data.getInteger("Time");
         int maximum = data.getInteger("MaxTime");
@@ -61,6 +63,7 @@ public enum TConstructWawlaProvider implements IBlockComponentProvider, IServerD
                     Math.min(current, maximum),
                     maximum,
                     StatCollector.translateToLocal("hud.msg.wdmla.tconstruct.dryness"));
+            TooltipTransaction.mark(tooltip, "tinkers.dryness");
         }
     }
 
@@ -80,6 +83,7 @@ public enum TConstructWawlaProvider implements IBlockComponentProvider, IServerD
                     .furnaceLikeProgress(inputs, outputs, progress, Math.max(maximum, 1), showDetails);
             if (furnace != null) {
                 tooltip.child(furnace);
+                TooltipTransaction.mark(tooltip, "slabItems");
             }
         }
         ItemStack fuel = getStackInSlot(data, 1);
@@ -88,6 +92,7 @@ public enum TConstructWawlaProvider implements IBlockComponentProvider, IServerD
                     ThemeHelper.INSTANCE.value(
                             StatCollector.translateToLocal("hud.msg.wdmla.fuel"),
                             fuel.stackSize + "x " + fuel.getDisplayName()));
+            TooltipTransaction.mark(tooltip, "fuel");
         }
     }
 

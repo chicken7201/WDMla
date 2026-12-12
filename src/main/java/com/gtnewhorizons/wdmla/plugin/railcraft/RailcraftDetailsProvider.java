@@ -19,13 +19,12 @@ import com.gtnewhorizons.wdmla.api.ui.ITooltip;
 import com.gtnewhorizons.wdmla.config.PluginsConfig;
 import com.gtnewhorizons.wdmla.impl.ui.StatusHelper;
 import com.gtnewhorizons.wdmla.impl.ui.ThemeHelper;
+import com.gtnewhorizons.wdmla.impl.ui.component.TooltipTransaction;
 
 import mods.railcraft.api.electricity.IElectricGrid;
 import mods.railcraft.api.tracks.ITrackInstance;
 import mods.railcraft.common.blocks.machine.TileMultiBlock;
 import mods.railcraft.common.blocks.machine.alpha.TileTankWater;
-import mods.railcraft.common.blocks.machine.beta.TileBoilerFirebox;
-import mods.railcraft.common.blocks.machine.beta.TileBoilerTank;
 import mods.railcraft.common.blocks.machine.beta.TileEngine;
 import mods.railcraft.common.blocks.tracks.TileTrack;
 import mods.railcraft.common.blocks.tracks.TrackElectric;
@@ -47,15 +46,17 @@ public enum RailcraftDetailsProvider implements IBlockComponentProvider, IServer
             return;
         }
         NBTTagCompound data = accessor.getServerData();
-        if (tile instanceof TileMultiBlock) {
+        if (tile instanceof TileMultiBlock && data.hasKey("RailcraftFormed")) {
             tooltip.child(
                     data.getBoolean("RailcraftFormed") ? StatusHelper.INSTANCE.runningFine()
                             : StatusHelper.INSTANCE.structureIncomplete());
+            TooltipTransaction.mark(tooltip, "RailcraftFormed");
         }
         if (data.hasKey("RailcraftHeat")) {
             appendHeat(tooltip, data);
         }
-        if (tile instanceof TileEngine) {
+        if (tile instanceof TileEngine && data.hasKey("RailcraftEnergy")
+                && data.hasKey("RailcraftMaxEnergy") && data.hasKey("RailcraftOutput")) {
             tooltip.progress(
                     data.getInteger("RailcraftEnergy"),
                     data.getInteger("RailcraftMaxEnergy"),
@@ -64,11 +65,14 @@ public enum RailcraftDetailsProvider implements IBlockComponentProvider, IServer
                     value(
                             "hud.msg.wdmla.railcraft.generating",
                             Math.round(data.getFloat("RailcraftOutput")) + " RF/t"));
+            TooltipTransaction.mark(tooltip, "RailcraftEnergy");
         }
         if (data.hasKey("RailcraftCharge")) {
             appendCharge(tooltip, data, accessor.getPlayer());
         }
-        if (tile instanceof TileTankWater && data.getBoolean("RailcraftFormed")) {
+        if (tile instanceof TileTankWater && data.hasKey("RailcraftWaterRate")
+                && data.hasKey("RailcraftHumidity") && data.hasKey("RailcraftInside")
+                && data.hasKey("RailcraftWeather") && data.getBoolean("RailcraftFormed")) {
             appendWaterTankRate(tooltip, data);
         }
     }
@@ -79,8 +83,10 @@ public enum RailcraftDetailsProvider implements IBlockComponentProvider, IServer
         int maximum = Math.round(data.getFloat("RailcraftMaxHeat"));
         if (maximum > 0) {
             tooltip.progress(heat, maximum, StatCollector.translateToLocal("hud.msg.wdmla.railcraft.temperature"));
+            TooltipTransaction.mark(tooltip, "RailcraftHeat");
         } else {
             tooltip.child(value("hud.msg.wdmla.railcraft.temperature", String.valueOf(heat)));
+            TooltipTransaction.mark(tooltip, "RailcraftHeat");
         }
     }
 
@@ -92,6 +98,7 @@ public enum RailcraftDetailsProvider implements IBlockComponentProvider, IServer
         String charge = hasMeter ? CHARGE_FORMAT.format(data.getDouble("RailcraftCharge")) + "c"
                 : StatCollector.translateToLocal("hud.msg.wdmla.railcraft.need.meter");
         tooltip.child(value("hud.msg.wdmla.railcraft.charge", charge));
+        TooltipTransaction.mark(tooltip, "RailcraftCharge");
     }
 
     /** Displays each factor contributing to Railcraft's water-tank collection rate. */
@@ -101,6 +108,7 @@ public enum RailcraftDetailsProvider implements IBlockComponentProvider, IServer
                 value(
                         "hud.msg.wdmla.railcraft.water.rate",
                         String.format("%.2f/t (%.2f L/s)", rate, WaterRate.convertToLitersPerSecond(rate))));
+        TooltipTransaction.mark(tooltip, "RailcraftWaterRate");
         tooltip.child(
                 value(
                         "hud.msg.wdmla.railcraft.humidity",

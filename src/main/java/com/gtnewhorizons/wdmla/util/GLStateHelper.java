@@ -72,7 +72,7 @@ public class GLStateHelper {
     }
 
     public static void endDraw() {
-        if (state != HUDGLState.AFTER_FG) {
+        if (state == HUDGLState.BEFORE_BG) {
             throw new AssertionError("Illegal GL State");
         }
 

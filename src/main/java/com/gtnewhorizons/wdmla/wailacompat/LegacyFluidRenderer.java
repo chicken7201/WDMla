@@ -26,10 +26,20 @@ public final class LegacyFluidRenderer {
     /** Prevents construction of the legacy fluid rendering helper. */
     private LegacyFluidRenderer() {}
 
+    private static final ThreadLocal<Object> RENDERED = new ThreadLocal<>();
+
+    /** Scopes native fluid evidence to a single legacy tooltip collection. */
+    static Object setRenderedTarget(Object target) {
+        Object previous = RENDERED.get();
+        if (target == null) RENDERED.remove();
+        else RENDERED.set(target);
+        return previous;
+    }
+
     /** Checks whether a WDMla modern provider already renders this target's fluid storage. */
     public static boolean isHandledByModernProvider(IWailaDataAccessor accessor) {
         Object target = accessor.getTileEntity();
-        return General.overrideWailaTooltips && isModernFluidStorage(target);
+        return General.overrideWailaTooltips && target != null && target == RENDERED.get();
     }
 
     /** Detects only exact storage classes registered with WDMla's modern fluid providers. */

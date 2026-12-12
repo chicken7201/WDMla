@@ -37,17 +37,22 @@ public final class RootComponent extends VPanelComponent {
         Area bgArea = new HUDRenderArea(new Size(getWidth(), getHeight())).computeBackground();
         if (!OverlayRenderer.beginBox("WDMla", (int) bgArea.getX(), (int) bgArea.getY(),
                 (int) Math.ceil(bgArea.getW()), (int) Math.ceil(bgArea.getH()))) return;
-        GLStateHelper.prepareBGDraw();
-        background.draw(bgArea);
-        breakProgress.draw(bgArea);
+        try {
+            GLStateHelper.prepareBGDraw();
+            try {
+                background.draw(bgArea);
+                breakProgress.draw(bgArea);
 
-        GLStateHelper.prepareFGDraw();
+                GLStateHelper.prepareFGDraw();
 
-        Area fgArea = new HUDRenderArea(new Size(getWidth(), getHeight())).computeForeground();
-        tick(fgArea.getX(), fgArea.getY());
-
-        GLStateHelper.endDraw();
-        OverlayRenderer.endBox();
+                Area fgArea = new HUDRenderArea(new Size(getWidth(), getHeight())).computeForeground();
+                tick(fgArea.getX(), fgArea.getY());
+            } finally {
+                GLStateHelper.endDraw();
+            }
+        } finally {
+            OverlayRenderer.endBox();
+        }
     }
 
     /** Rejects attempts to replace the root's reserved tag. */

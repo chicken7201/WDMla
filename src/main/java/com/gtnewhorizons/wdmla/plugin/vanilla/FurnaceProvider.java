@@ -21,6 +21,7 @@ public enum FurnaceProvider implements IBlockComponentProvider, IServerDataProvi
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor) {
+        if (!accessor.getServerData().hasKey("CookTime", 99)) return;
         int cookTime = accessor.getServerData().getShort("CookTime");
 
         ItemStack[] items = new ItemStack[3];

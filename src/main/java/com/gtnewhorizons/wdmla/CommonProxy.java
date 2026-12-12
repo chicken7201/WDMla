@@ -21,7 +21,6 @@ import net.minecraftforge.fluids.IFluidTank;
 import com.google.common.cache.Cache;
 import com.gtnewhorizons.wdmla.api.IWDMlaPlugin;
 import com.gtnewhorizons.wdmla.api.accessor.Accessor;
-import com.gtnewhorizons.wdmla.api.accessor.BlockAccessor;
 import com.gtnewhorizons.wdmla.api.provider.IServerExtensionProvider;
 import com.gtnewhorizons.wdmla.api.view.FluidView;
 import com.gtnewhorizons.wdmla.api.view.ViewGroup;
@@ -29,6 +28,7 @@ import com.gtnewhorizons.wdmla.config.PluginsConfig;
 import com.gtnewhorizons.wdmla.config.WDMlaConfig;
 import com.gtnewhorizons.wdmla.example.ExamplePlugin;
 import com.gtnewhorizons.wdmla.example.TestMode;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
 import com.gtnewhorizons.wdmla.impl.WDMlaClientRegistration;
 import com.gtnewhorizons.wdmla.impl.WDMlaCommonRegistration;
 import com.gtnewhorizons.wdmla.impl.lookup.WrappedHierarchyLookup;
@@ -106,16 +106,11 @@ public class CommonProxy {
     public static <T> Map.Entry<ResourceLocation, List<ViewGroup<T>>> getServerExtensionData(Accessor accessor,
             WrappedHierarchyLookup<IServerExtensionProvider<T>> lookup) {
         for (IServerExtensionProvider<T> provider : lookup.wrappedGet(accessor)) {
-            List<ViewGroup<T>> groups;
-            try {
-                groups = provider.getGroups(accessor);
-            } catch (Exception e) {
-                WailaExceptionHandler.handleErr(e, provider.getClass().getName(), null);
-                continue;
-            }
-            if (groups != null) {
-                return new AbstractMap.SimpleEntry<>(provider.getUid(), groups);
-            }
+            Map.Entry<ResourceLocation, List<ViewGroup<T>>> result = ProviderGuard.SERVER.call(provider, null, () -> {
+                List<ViewGroup<T>> groups = provider.getGroups(accessor);
+                return groups == null ? null : new AbstractMap.SimpleEntry<>(provider.getUid(), groups);
+            });
+            if (result != null) return result;
         }
         return null;
     }

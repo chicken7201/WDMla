@@ -19,7 +19,7 @@ public enum FishTrapProvider implements IBlockComponentProvider, IServerDataProv
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor) {
-        if (!accessor.getServerData().hasKey("GoodEnvironment")) {
+        if (!accessor.getServerData().hasKey("GoodEnvironment") || !accessor.getServerData().hasKey("IngredientValid")) {
             return;
         }
 

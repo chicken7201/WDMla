@@ -56,10 +56,16 @@ public final class AE2StorageSummaryProvider implements IBlockComponentProvider,
         }
     }
 
+    /** Requires both numeric counts before constructing a storage summary. */
+    static boolean hasCellCounts(NBTTagCompound data) {
+        return data.hasKey("AE2Installed", 99) && data.hasKey("AE2Slots", 99);
+    }
+
     /** Renders installed-cell, fill-state, and storage-type counts from synchronized server data. */
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor) {
         NBTTagCompound data = accessor.getServerData();
+        if (!hasCellCounts(data)) return;
         int installed = data.getInteger("AE2Installed");
         int slots = data.getInteger("AE2Slots");
         tooltip.child(value("hud.msg.wdmla.ae2.cells", installed + " / " + slots));
@@ -67,20 +73,23 @@ public final class AE2StorageSummaryProvider implements IBlockComponentProvider,
             return;
         }
 
-        String usage = StatCollector.translateToLocalFormatted(
-                "hud.msg.wdmla.ae2.cell.usage.value",
-                data.getInteger("AE2Empty"),
-                data.getInteger("AE2Used"),
-                data.getInteger("AE2Full"));
-        tooltip.child(value("hud.msg.wdmla.ae2.cell.usage", usage));
+        if (data.hasKey("AE2Empty") && data.hasKey("AE2Used") && data.hasKey("AE2Full")) {
+            String usage = StatCollector.translateToLocalFormatted(
+                    "hud.msg.wdmla.ae2.cell.usage.value",
+                    data.getInteger("AE2Empty"),
+                    data.getInteger("AE2Used"),
+                    data.getInteger("AE2Full"));
+            tooltip.child(value("hud.msg.wdmla.ae2.cell.usage", usage));
+        }
 
         long totalBytes = data.getLong("AE2TotalBytes");
-        if (totalBytes > 0L) {
+        if (totalBytes > 0L && data.hasKey("AE2UsedBytes", 99)) {
             String bytes = FormatUtil.STANDARD.format(data.getLong("AE2UsedBytes")) + " / "
                     + FormatUtil.STANDARD.format(totalBytes);
             tooltip.child(value("hud.msg.wdmla.ae2.cell.bytes", bytes));
         }
 
+        if (!data.hasKey("AE2Items") || !data.hasKey("AE2Fluids") || !data.hasKey("AE2Essentia")) return;
         String types = StatCollector.translateToLocalFormatted(
                 "hud.msg.wdmla.ae2.cell.types.value",
                 data.getInteger("AE2Items"),
@@ -141,7 +150,7 @@ public final class AE2StorageSummaryProvider implements IBlockComponentProvider,
                 byteApi.appendServerData(data, tile);
             }
         } catch (IllegalAccessException | InvocationTargetException exception) {
-            WailaExceptionHandler.handleErr(exception, getClass().getName(), null);
+            throw new IllegalStateException("Cannot read AE2 cell summary", exception);
         }
     }
 

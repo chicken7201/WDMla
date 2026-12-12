@@ -12,6 +12,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import io.netty.channel.ChannelHandlerContext;
@@ -56,24 +58,18 @@ public class TERequestCompat {
                 EntityPlayerMP player = ((NetHandlerPlayServer) ctx.channel().attr(NetworkRegistry.NET_HANDLER)
                         .get()).playerEntity;
 
-                for (List<IWailaDataProvider> providersList : ModuleRegistrar.instance().getNBTProviders(block)
-                        .values()) {
-                    for (IWailaDataProvider provider : providersList) {
-                        try {
-                            tag = provider.getNBTData(player, entity, tag, world, msg.posX, msg.posY, msg.posZ);
-                        } catch (AbstractMethodError | NoSuchMethodError ame) {
-                            tag = AccessHelper.getNBTData(provider, entity, tag, world, msg.posX, msg.posY, msg.posZ);
-                        }
-                    }
-                }
-
-                for (List<IWailaDataProvider> providersList : ModuleRegistrar.instance().getNBTProviders(entity)
-                        .values()) {
-                    for (IWailaDataProvider provider : providersList) {
-                        try {
-                            tag = provider.getNBTData(player, entity, tag, world, msg.posX, msg.posY, msg.posZ);
-                        } catch (AbstractMethodError | NoSuchMethodError ame) {
-                            tag = AccessHelper.getNBTData(provider, entity, tag, world, msg.posX, msg.posY, msg.posZ);
+                for (Object target : new Object[] { block, entity }) {
+                    for (List<IWailaDataProvider> providersList : ModuleRegistrar.instance().getNBTProviders(target).values()) {
+                        for (IWailaDataProvider provider : providersList) {
+                            ProviderGuard.SERVER.collect(provider, tag, data -> {
+                                try {
+                                    return provider.getNBTData(player, entity, data, world,
+                                            msg.posX, msg.posY, msg.posZ);
+                                } catch (AbstractMethodError | NoSuchMethodError missing) {
+                                    return AccessHelper.getNBTData(provider, entity, (NBTTagCompound) tag.copy(),
+                                            world, msg.posX, msg.posY, msg.posZ);
+                                }
+                            });
                         }
                     }
                 }
@@ -83,7 +79,7 @@ public class TERequestCompat {
             tag.setInteger("WailaY", msg.posY);
             tag.setInteger("WailaZ", msg.posZ);
             tag.setString("WailaID", (String) ((HashMap) classToNameMap.get(null)).get(entity.getClass()));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             WailaExceptionHandler.handleErr(e, entity.getClass().toString(), null);
         }
     }

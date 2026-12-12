@@ -21,6 +21,9 @@ import com.gtnewhorizons.wdmla.api.view.ViewGroup;
 import com.gtnewhorizons.wdmla.command.GenerateDumpCommand;
 import com.gtnewhorizons.wdmla.command.PrintUnsupportedTEsCommand;
 import com.gtnewhorizons.wdmla.config.WDMlaConfig;
+import com.gtnewhorizons.wdmla.impl.ObjectDataCenter;
+import com.gtnewhorizons.wdmla.impl.ProviderGuard;
+import com.gtnewhorizons.wdmla.impl.ServerSupport;
 import com.gtnewhorizons.wdmla.overlay.WDMlaTickHandler;
 import com.gtnewhorizons.wdmla.plugin.harvestability.proxy.ProxyGregTech;
 import com.gtnewhorizons.wdmla.plugin.harvestability.proxy.ProxyIguanaTweaks;
@@ -34,9 +37,17 @@ import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import mcp.mobius.waila.api.impl.ConfigHandler;
-import mcp.mobius.waila.utils.WailaExceptionHandler;
 
 public class ClientProxy extends CommonProxy {
+
+    /** Clears negotiated capabilities and target state between worlds. */
+    @SubscribeEvent
+    public void disconnect(cpw.mods.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        ServerSupport.observe(java.util.Collections.emptyMap());
+        mcp.mobius.waila.Waila.instance.serverPresent = false;
+        ObjectDataCenter.set(null);
+        mcp.mobius.waila.api.impl.DataAccessorCommon.instance.setNBTData(null);
+    }
 
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
@@ -104,11 +115,6 @@ public class ClientProxy extends CommonProxy {
         if (provider == null) {
             return null;
         }
-        try {
-            return provider.getClientGroups(accessor, entry.getValue());
-        } catch (Exception e) {
-            WailaExceptionHandler.handleErr(e, provider.getClass().getName(), null);
-            return null;
-        }
+        return ProviderGuard.CLIENT.call(provider, null, () -> provider.getClientGroups(accessor, entry.getValue()));
     }
 }

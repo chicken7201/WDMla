@@ -21,9 +21,9 @@ public enum RailcraftLocomotiveProvider implements IEntityComponentProvider, ISe
     @Override
     public void appendTooltip(ITooltip tooltip, EntityAccessor accessor) {
         NBTTagCompound data = accessor.getServerData();
-        if (accessor.getEntity() instanceof EntityLocomotiveElectric) {
+        if (accessor.getEntity() instanceof EntityLocomotiveElectric && data.hasKey("RailcraftCharge")) {
             RailcraftDetailsProvider.appendCharge(tooltip, data, accessor.getPlayer());
-        } else if (accessor.getEntity() instanceof EntityLocomotiveSteam) {
+        } else if (accessor.getEntity() instanceof EntityLocomotiveSteam && data.hasKey("RailcraftHeat")) {
             RailcraftDetailsProvider.appendHeat(tooltip, data);
         }
     }
