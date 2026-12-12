@@ -21,6 +21,7 @@ on:
   push:
     tags:
       - 'v*fork-v*'
+      - 'v*fork-dev*'
 
 permissions:
   contents: write
@@ -45,6 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_INPUT: ${{ inputs.upstream_version }}
           BUMP: ${{ inputs.bump }}
+          RELEASE_BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           git fetch --tags --force origin
@@ -57,8 +59,12 @@ jobs:
             echo "Invalid upstream version: $upstream (expected X.Y.Z)" >&2
             exit 1
           fi
-          # WDMla SemVer continues across upstream releases.
-          latest="$(git tag --list | sed -nE 's/^v[0-9]+\.[0-9]+\.[0-9]+fork-v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1)"
+          # Keep development and stable SemVer independent across upstream releases.
+          suffix='fork-v'
+          if [[ "$RELEASE_BRANCH" == dev || "$RELEASE_BRANCH" == dev/* ]]; then
+            suffix='fork-dev'
+          fi
+          latest="$(git tag --list | sed -nE "s/^v[0-9]+\.[0-9]+\.[0-9]+${suffix}([0-9]+\.[0-9]+\.[0-9]+)$/\1/p" | sort -V | tail -1)"
           if [[ -z "$latest" ]]; then
             major=1; minor=0; patch=0
           else
@@ -70,7 +76,7 @@ jobs:
               *) echo "Invalid bump: $BUMP" >&2; exit 1 ;;
             esac
           fi
-          tag="v${upstream}fork-v${major}.${minor}.${patch}"
+          tag="v${upstream}${suffix}${major}.${minor}.${patch}"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             echo "Tag already exists: $tag" >&2
             exit 1
